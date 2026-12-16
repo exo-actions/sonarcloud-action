@@ -91,9 +91,11 @@ runs:
     - name: Prepare environment
       shell: bash
       if: inputs.M2_SETTINGS_FILE_URL != ''
+      env:
+        M2_SETTINGS_FILE_URL: ${{ inputs.M2_SETTINGS_FILE_URL }}
       run: |
         mkdir -p ~/.m2
-        wget -q "${{ inputs.M2_SETTINGS_FILE_URL }}" -O ~/.m2/settings.xml
+        wget -q "${M2_SETTINGS_FILE_URL}" -O ~/.m2/settings.xml
     # Perform Maven Analyse
     - name: Build and analyse
       shell: bash
@@ -103,9 +105,12 @@ runs:
         MAVEN_OPTS: ""
         NEXUS_USERNAME: ${{ inputs.NEXUS_USERNAME }}
         NEXUS_PASSWORD: ${{ inputs.NEXUS_PASSWORD }}
+        # Passed through env, never interpolated into the script (shell injection)
+        EXTRA_MAVEN_OPTS: ${{ inputs.extra_maven_opts }}
+        MAVEN_PROFILES: ${{ inputs.maven_profiles }}
       run: |
-        mvnArgs="org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Pcoverage -Dstyle.color=always -Dmaven.artifact.threads=20 -U ${{ inputs.extra_maven_opts }}"
-        [ -n "${{ inputs.maven_profiles }}" ] && mvnArgs="-P${{ inputs.maven_profiles }} ${mvnArgs}"
+        mvnArgs="org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Pcoverage -Dstyle.color=always -Dmaven.artifact.threads=20 -U ${EXTRA_MAVEN_OPTS}"
+        [ -n "${MAVEN_PROFILES}" ] && mvnArgs="-P${MAVEN_PROFILES} ${mvnArgs}"
         mvn -B test $mvnArgs
 branding:
   icon: "activity"
